@@ -3,8 +3,9 @@ import { readSiteParam } from '../hooks/useProjectUrlSync';
 import { IsuArtwork } from './GeometricMasthead';
 
 const STORAGE_KEY = 'isu_intro_seen';
-const ASSEMBLE_MS = 1250;
-const EXIT_MS = 700;
+/** 블록 조립 시간과 퇴장 시간. swiss.css의 .intro 애니메이션과 함께 맞춥니다. */
+const ASSEMBLE_MS = 1100;
+const EXIT_MS = 750;
 
 type Phase = 'assembling' | 'leaving' | 'done';
 

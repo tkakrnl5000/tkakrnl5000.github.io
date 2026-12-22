@@ -27,6 +27,9 @@ const WORD: readonly (readonly [number, Tone])[] = [
 const REPEATS = 4;
 const LENGTH = 1000;
 const LENS_WIDTH = 0.13;
+/** 라임 초점 막대의 두께와, 어떤 막대 위에서도 읽히도록 두르는 카본 테두리 */
+const FOCUS_SIZE = 9;
+const FOCUS_EDGE = 3;
 
 const BARS = Array.from({ length: REPEATS }, () => WORD)
   .flat()
@@ -57,6 +60,22 @@ function layoutBars(progress: number): { start: number; size: number }[] {
   });
 }
 
+/** 압축된 배열 안에서 렌즈의 중심이 실제로 놓이는 위치 */
+function focusStart(progress: number, layout: { start: number; size: number }[]): number {
+  let before = 0;
+  let center = LENGTH;
+  for (const [position, [weight]] of BARS.entries()) {
+    const share = weight / TOTAL_WEIGHT;
+    const bar = layout[position];
+    if (bar && progress <= before + share) {
+      center = bar.start + (bar.size * (progress - before)) / share;
+      break;
+    }
+    before += share;
+  }
+  return Math.min(LENGTH - FOCUS_SIZE, Math.max(0, center - FOCUS_SIZE / 2));
+}
+
 const INITIAL = layoutBars(0);
 
 export const BarcodeRail = memo(function BarcodeRail() {
@@ -76,10 +95,18 @@ export const BarcodeRail = memo(function BarcodeRail() {
       stripBar?.setAttribute('x', start.toFixed(2));
       stripBar?.setAttribute('width', size.toFixed(2));
     });
+
+    const focus = focusStart(progress, layout);
+    railRef.current?.querySelectorAll('.barcode-focus').forEach((bar, position) => {
+      bar.setAttribute('y', (position === 0 ? focus - FOCUS_EDGE : focus).toFixed(2));
+    });
+    stripRef.current?.querySelectorAll('.barcode-focus').forEach((bar, position) => {
+      bar.setAttribute('x', (position === 0 ? focus - FOCUS_EDGE : focus).toFixed(2));
+    });
   });
 
   const fill = (tone: Tone) =>
-    tone === 'gap' ? 'var(--color-paper)' : tone === 'ink' ? 'var(--color-ink)' : 'var(--color-stone)';
+    tone === 'gap' ? 'var(--color-limestone)' : tone === 'ink' ? 'var(--color-carbon)' : 'var(--color-stone)';
 
   return (
     <div className="barcode" aria-hidden="true">
@@ -100,6 +127,14 @@ export const BarcodeRail = memo(function BarcodeRail() {
             fill={fill(tone)}
           />
         ))}
+        <rect
+          className="barcode-focus"
+          width={1}
+          height={FOCUS_SIZE + FOCUS_EDGE * 2}
+          y={-FOCUS_EDGE}
+          fill="var(--color-carbon)"
+        />
+        <rect className="barcode-focus" width={1} height={FOCUS_SIZE} fill="var(--color-lime)" />
       </svg>
       <svg
         ref={stripRef}
@@ -118,6 +153,14 @@ export const BarcodeRail = memo(function BarcodeRail() {
             fill={fill(tone)}
           />
         ))}
+        <rect
+          className="barcode-focus"
+          height={1}
+          width={FOCUS_SIZE * 2 + FOCUS_EDGE * 2}
+          x={-FOCUS_EDGE}
+          fill="var(--color-carbon)"
+        />
+        <rect className="barcode-focus" height={1} width={FOCUS_SIZE * 2} fill="var(--color-lime)" />
       </svg>
     </div>
   );

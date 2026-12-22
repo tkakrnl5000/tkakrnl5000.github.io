@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLayoutEffect, useRef } from 'react';
 import { siteConfig } from '../data/siteConfig';
+import { ContourBackdrop } from './ContourBackdrop';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,6 +16,16 @@ const LANES = [
   { from: 60, at: 0.34 },
   { from: 34, at: 0.48 },
 ];
+
+/** 네 글자를 한 번에 꿰는 서명 획. 화면 비율이 달라도 가운데를 기준으로 채웁니다. */
+const SIGNATURE =
+  'M-60 700C120 700 250 610 330 450S470 170 590 210S640 520 720 640S960 760 1020 560S900 250 1010 210S1240 420 1500 180';
+
+/**
+ * 획의 길이를 이 값으로 정규화합니다. GSAP이 px 값을 정수로 반올림하므로 1처럼 작으면
+ * 서서히 그려지지 않고 한 번에 나타납니다. swiss.css의 stroke-dasharray와 같아야 합니다.
+ */
+const SIGNATURE_LENGTH = 1000;
 
 export function KineticChapter() {
   const rootRef = useRef<HTMLElement>(null);
@@ -34,6 +45,12 @@ export function KineticChapter() {
         '.kinetic-diamond',
         { rotation: 45, scale: 0.16 },
         { rotation: 225, scale: 1, duration: 1 },
+        0,
+      );
+      timeline.fromTo(
+        '.kinetic-signature path',
+        { strokeDashoffset: SIGNATURE_LENGTH },
+        { strokeDashoffset: 0, duration: 1 },
         0,
       );
       gsap.utils.toArray<HTMLElement>('.kinetic-lane').forEach((lane, position) => {
@@ -73,14 +90,16 @@ export function KineticChapter() {
     <section
       ref={rootRef}
       id="kinetic"
-      className="kinetic"
+      className="kinetic surface--limestone stair"
       tabIndex={-1}
       aria-labelledby="kinetic-title"
+      data-section="kinetic"
     >
       <h2 id="kinetic-title" className="sr-only">
         {siteConfig.kinetic.letters.join('')}
       </h2>
       <div className="kinetic-stage">
+        <ContourBackdrop tone="light" offset={[300, 420]} />
         <div className="kinetic-lines" aria-hidden="true">
           {siteConfig.kinetic.letters.map((letter) => (
             <span key={letter} />
@@ -96,6 +115,15 @@ export function KineticChapter() {
             </span>
           ))}
         </div>
+        <svg
+          className="kinetic-signature"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d={SIGNATURE} pathLength={SIGNATURE_LENGTH} />
+        </svg>
         <p className="kinetic-caption">{siteConfig.kinetic.caption}</p>
       </div>
     </section>

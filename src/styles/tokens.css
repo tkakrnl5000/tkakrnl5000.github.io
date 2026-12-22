@@ -1,32 +1,58 @@
 @theme {
-  /* 팔레트는 이 다섯 가지뿐입니다. 색은 썸네일 이미지에만 존재합니다. */
+  /*
+   * 네 가지 온도의 표면: 석회석(밝음), 올리브(깊음), 카본(중립 검정), 라임(신호).
+   * 라임 위에는 언제나 ink만 올립니다(약 16:1). 밝은 표면 위의 글자색으로는 쓰지 않습니다.
+   */
   --color-*: initial;
+  --color-limestone: #f4f3ee;
   --color-paper: #ffffff;
-  --color-ink: #000000;
-  --color-stone: #e1e2dc;
-  --color-muted: #595959;
-  --color-rule: rgba(0, 0, 0, 0.14);
+  --color-stone: #dcd8cc;
+  --color-olive: #20241b;
+  --color-olive-deep: #171a13;
+  --color-olive-dialog: #181b14;
+  --color-carbon: #111210;
+  --color-lime: #d2ff00;
+  --color-sage: #b8dc3c;
+  --color-ink: #111210;
+  --color-muted: #55544e;
+  --color-ink-light: #f4f3ee;
+  --color-muted-light: #a5a398;
 
+  /* 글꼴은 두 가지뿐입니다. */
   --font-*: initial;
   --font-sans: 'Pretendard Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --font-display: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'Instrument Serif', 'Times New Roman', serif;
 
   --radius-*: initial;
 }
 
 :root {
   --rail-width: 0px;
-  --strip-height: 8px;
-  --header-height: 52px;
+  --strip-height: 6px;
+  --header-height: 56px;
   --page-margin: 16px;
-  --gutter: 10px;
+  --gutter: 12px;
   --line: 20px;
-  --bar-height: 18px;
   --columns: 1;
-  --section-gap: clamp(88px, 10vw, 160px);
+  --section-gap: clamp(96px, 11vw, 176px);
+  --stair: clamp(36px, 6vw, 96px);
+  --chamfer: 28px;
+  --art-height: clamp(148px, min(17vw, 27vh), 320px);
+  --hero-title-size: clamp(6.5rem, min(12.5vw, 20vh), 12.5rem);
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --rule-light: rgba(17, 18, 16, 0.16);
+  --rule-dark: rgba(244, 243, 238, 0.16);
+
+  --ease-lando: cubic-bezier(0.65, 0.05, 0, 1);
+  --duration-reveal: 750ms;
+  --duration-flip: 320ms;
+
+  /* 밝은 표면이 기본값이고, .surface--*가 구간별로 덮어씁니다. */
+  --surface: var(--color-limestone);
+  --text: var(--color-ink);
+  --muted: var(--color-muted);
+  --rule: var(--rule-light);
+  --focus: var(--color-ink);
 }
 
 @media (min-width: 640px) {
@@ -37,9 +63,10 @@
 
 @media (min-width: 1024px) {
   :root {
-    --rail-width: 76px;
+    --rail-width: 68px;
     --strip-height: 0px;
     --page-margin: 20px;
+    --gutter: 16px;
     --columns: 4;
   }
 }

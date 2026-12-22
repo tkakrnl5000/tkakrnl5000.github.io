@@ -68,9 +68,12 @@ export function FilterBar({
   const tabs = [{ value: null, label: '전체' }, ...categories.map((name) => ({ value: name, label: name }))];
 
   return (
-    <div id="archive" className="filter" tabIndex={-1}>
+    <div className="filter">
       <h2 id="archive-title" className="section-title">
-        전체 아카이브
+        전체 아카이브{' '}
+        <span className="section-title-serif" lang="en">
+          Archive
+        </span>
       </h2>
 
       <div className="filter-bar">

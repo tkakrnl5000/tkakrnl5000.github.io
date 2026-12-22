@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { buildProjectLink } from '../hooks/useProjectUrlSync';
 import type { IndexedProject } from '../types/project';
 import { ProjectThumbnail, StatusMark } from './ProjectCard';
+import { RollText } from './RollText';
 
 /** overlay 전환을 지원하는 브라우저는 close() 이후의 퇴장 애니메이션을 CSS만으로 처리합니다. */
 function hasNativeExitTransition(): boolean {
@@ -19,6 +20,61 @@ async function closeWithAnimation(dialog: HTMLDialogElement): Promise<void> {
   await Promise.allSettled(dialog.getAnimations({ subtree: true }).map((animation) => animation.finished));
   dialog.close();
   delete dialog.dataset.closing;
+}
+
+/** 네이티브 <dialog>의 열기와 닫기를 상태에 맞추고, 지원이 부족한 브라우저를 보완합니다. */
+export function useModalDialog(
+  dialogRef: RefObject<HTMLDialogElement | null>,
+  isOpen: boolean,
+  onClose: () => void,
+): void {
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (isOpen && !dialog.open) dialog.showModal();
+    else if (!isOpen) void closeWithAnimation(dialog);
+  }, [dialogRef, isOpen]);
+
+  // Esc를 눌렀을 때도 폴백 브라우저에서 퇴장 애니메이션을 거치게 합니다.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || hasNativeExitTransition()) return;
+    const handleCancel = (event: Event) => {
+      if (!event.cancelable) return;
+      event.preventDefault();
+      onClose();
+    };
+    dialog.addEventListener('cancel', handleCancel);
+    return () => dialog.removeEventListener('cancel', handleCancel);
+  }, [dialogRef, onClose]);
+
+  // closedby 속성을 지원하지 않는 브라우저용 바깥 영역 닫기.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    const isOutside = (event: PointerEvent) => {
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      return (
+        event.target === dialog &&
+        (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
+      );
+    };
+    let startedOutside = false;
+    const handleDown = (event: PointerEvent) => {
+      startedOutside = isOutside(event);
+    };
+    const handleUp = (event: PointerEvent) => {
+      if (startedOutside && isOutside(event)) onClose();
+      startedOutside = false;
+    };
+    dialog.addEventListener('pointerdown', handleDown);
+    dialog.addEventListener('pointerup', handleUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', handleDown);
+      dialog.removeEventListener('pointerup', handleUp);
+    };
+  }, [dialogRef, onClose]);
 }
 
 async function copyText(text: string, host: HTMLElement): Promise<boolean> {
@@ -61,12 +117,7 @@ export function ProjectDetailModal({ project, projects, onClose, onSelect }: Pro
   const isOpen = project !== null;
   const slug = project?.slug;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isOpen && !dialog.open) dialog.showModal();
-    else if (!isOpen) void closeWithAnimation(dialog);
-  }, [isOpen]);
+  useModalDialog(dialogRef, isOpen, onClose);
 
   useEffect(() => {
     dialogRef.current?.scrollTo({ top: 0, behavior: 'instant' });
@@ -77,47 +128,6 @@ export function ProjectDetailModal({ project, projects, onClose, onSelect }: Pro
     const timer = window.setTimeout(() => setCopyState(null), 2400);
     return () => window.clearTimeout(timer);
   }, [copyState]);
-
-  // Esc를 눌렀을 때도 폴백 브라우저에서 퇴장 애니메이션을 거치게 합니다.
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || hasNativeExitTransition()) return;
-    const handleCancel = (event: Event) => {
-      if (!event.cancelable) return;
-      event.preventDefault();
-      onClose();
-    };
-    dialog.addEventListener('cancel', handleCancel);
-    return () => dialog.removeEventListener('cancel', handleCancel);
-  }, [onClose]);
-
-  // closedby 속성을 지원하지 않는 브라우저용 바깥 영역 닫기.
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-
-    const isOutside = (event: PointerEvent) => {
-      const { left, right, top, bottom } = dialog.getBoundingClientRect();
-      return (
-        event.target === dialog &&
-        (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
-      );
-    };
-    let startedOutside = false;
-    const handleDown = (event: PointerEvent) => {
-      startedOutside = isOutside(event);
-    };
-    const handleUp = (event: PointerEvent) => {
-      if (startedOutside && isOutside(event)) onClose();
-      startedOutside = false;
-    };
-    dialog.addEventListener('pointerdown', handleDown);
-    dialog.addEventListener('pointerup', handleUp);
-    return () => {
-      dialog.removeEventListener('pointerdown', handleDown);
-      dialog.removeEventListener('pointerup', handleUp);
-    };
-  }, [onClose]);
 
   const position = shown ? projects.findIndex((item) => item.slug === shown.slug) : -1;
   const previous = projects[(position - 1 + projects.length) % projects.length];
@@ -143,7 +153,7 @@ export function ProjectDetailModal({ project, projects, onClose, onSelect }: Pro
   return (
     <dialog
       ref={dialogRef}
-      className="detail"
+      className="detail surface--dialog"
       aria-labelledby="detail-title"
       data-lenis-prevent=""
       {...({ closedby: 'any' } as Record<string, string>)}
@@ -165,8 +175,10 @@ export function ProjectDetailModal({ project, projects, onClose, onSelect }: Pro
           </div>
 
           <div className="detail-body">
-            <div className="detail-figure">
-              <ProjectThumbnail key={shown.slug} project={shown} loading="eager" />
+            <div className="detail-frame">
+              <div className="detail-figure">
+                <ProjectThumbnail key={shown.slug} project={shown} loading="eager" />
+              </div>
             </div>
             <div className="detail-copy">
               <div aria-live="polite">
@@ -185,7 +197,7 @@ export function ProjectDetailModal({ project, projects, onClose, onSelect }: Pro
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    {shown.urlLabel ?? '사이트 방문하기 ↗'}
+                    <RollText>{shown.urlLabel ?? '사이트 방문하기 ↗'}</RollText>
                   </a>
                 )}
                 <button

@@ -15,6 +15,11 @@ function resolveThumbnail(path: string): string {
   return /^https?:\/\//.test(path) ? path : `${import.meta.env.BASE_URL}${path}`;
 }
 
+/** 곧 보게 될 썸네일을 브라우저 캐시에 미리 받아 둡니다. */
+export function warmThumbnail(project: IndexedProject | undefined): void {
+  if (project?.thumbnail) new Image().src = resolveThumbnail(project.thumbnail);
+}
+
 interface ProjectThumbnailProps {
   project: IndexedProject;
   /** eager: 즉시 로드, priority: 즉시 로드하면서 우선순위도 높임 */
@@ -59,35 +64,38 @@ export function ProjectThumbnail({ project, loading = 'lazy' }: ProjectThumbnail
 interface ProjectCardProps {
   project: IndexedProject;
   onOpen: (slug: string) => void;
-  size?: 'standard' | 'large';
-  priority?: boolean;
 }
 
-export function ProjectCard({ project, onOpen, size = 'standard', priority = false }: ProjectCardProps) {
+/**
+ * 오른쪽 아래를 비스듬히 잘라 낸 카드.
+ * 버튼은 잘린 틀 바깥에서 카드 전체를 덮으므로 초점 윤곽선이 함께 잘리지 않습니다.
+ */
+export function ProjectCard({ project, onOpen }: ProjectCardProps) {
   return (
-    <article className="card" data-size={size}>
-      <div className="card-meta">
-        <span className="card-index">{project.index}</span>
-        <div className="card-heading">
-          <h3 className="card-title">{project.title}</h3>
-          <p className="card-summary">{project.summary}</p>
-        </div>
-        <div className="card-status">
-          <StatusMark status={project.status} />
-          <span className="card-date">{project.createdAt}</span>
-        </div>
-      </div>
+    <article className="card">
       <button
         type="button"
         className="card-trigger"
         aria-haspopup="dialog"
         aria-label={`${project.title} 자세히 보기`}
         onClick={() => onOpen(project.slug)}
-      >
-        <span className="card-figure">
-          <ProjectThumbnail project={project} loading={priority ? 'priority' : 'lazy'} />
-        </span>
-      </button>
+      />
+      <div className="card-frame">
+        <div className="card-surface">
+          <div className="card-figure">
+            <ProjectThumbnail project={project} />
+          </div>
+          <div className="card-meta">
+            <span className="card-index">{project.index}</span>
+            <h3 className="card-title">{project.title}</h3>
+            <p className="card-summary">{project.summary}</p>
+          </div>
+          <div className="card-strip">
+            <StatusMark status={project.status} />
+            <span className="card-date">{project.createdAt}</span>
+          </div>
+        </div>
+      </div>
     </article>
   );
 }

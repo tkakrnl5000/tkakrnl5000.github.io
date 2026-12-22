@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { BarcodeRail } from './components/BarcodeRail';
+import { ContourBackdrop } from './components/ContourBackdrop';
 import { FeaturedSection } from './components/FeaturedSection';
 import { FilterBar } from './components/FilterBar';
 import { Footer } from './components/Footer';
@@ -7,6 +8,7 @@ import { GeometricMasthead } from './components/GeometricMasthead';
 import { HeroSection } from './components/HeroSection';
 import { IntroPreloader } from './components/IntroPreloader';
 import { KineticChapter } from './components/KineticChapter';
+import { NavigationOverlay } from './components/NavigationOverlay';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { ProjectGrid } from './components/ProjectGrid';
 import { StickyHeader } from './components/StickyHeader';
@@ -15,9 +17,12 @@ import { useProjectUrlSync } from './hooks/useProjectUrlSync';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import type { StatusFilter } from './types/project';
 
+const liveCount = projects.filter((project) => project.status === 'live').length;
+
 export function App() {
   const { activeProject, openProject, closeProject } = useProjectUrlSync(projects);
-  const scrollTo = useSmoothScroll(activeProject !== null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const scrollTo = useSmoothScroll(activeProject !== null || isMenuOpen);
 
   const [category, setCategory] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusFilter>('all');
@@ -45,6 +50,16 @@ export function App() {
     setQuery('');
   }, []);
 
+  const showLive = useCallback(() => {
+    setCategory(null);
+    setStatus('live');
+    setQuery('');
+    scrollTo('archive');
+  }, [scrollTo]);
+
+  const openMenu = useCallback(() => setIsMenuOpen(true), []);
+  const closeMenu = useCallback(() => setIsMenuOpen(false), []);
+
   return (
     <>
       <a className="skip-link" href="#main">
@@ -53,18 +68,31 @@ export function App() {
       <IntroPreloader />
       <BarcodeRail />
       <StickyHeader
-        total={projects.length}
-        visible={visibleProjects.length}
-        isFiltered={isFiltered}
+        liveCount={liveCount}
+        isMenuOpen={isMenuOpen}
         onNavigate={scrollTo}
+        onShowLive={showLive}
+        onOpenMenu={openMenu}
       />
 
       <div className="shell">
         <GeometricMasthead />
         <main id="main" tabIndex={-1}>
-          <HeroSection projects={projects} onOpen={openProject} onNavigate={scrollTo} />
+          <HeroSection
+            projects={projects}
+            liveCount={liveCount}
+            onOpen={openProject}
+            onNavigate={scrollTo}
+          />
           <FeaturedSection projects={featuredProjects} onOpen={openProject} />
-          <section className="section" aria-labelledby="archive-title">
+          <section
+            id="archive"
+            className="section surface--carbon"
+            tabIndex={-1}
+            aria-labelledby="archive-title"
+            data-section="archive"
+          >
+            <ContourBackdrop tone="carbon" offset={[80, 340]} />
             <FilterBar
               categories={categories}
               category={category}
@@ -85,9 +113,17 @@ export function App() {
           </section>
           <KineticChapter />
         </main>
-        <Footer onNavigate={scrollTo} />
+        <Footer projects={projects} onNavigate={scrollTo} />
       </div>
 
+      <NavigationOverlay
+        isOpen={isMenuOpen}
+        projects={projects}
+        liveCount={liveCount}
+        onClose={closeMenu}
+        onNavigate={scrollTo}
+        onOpenProject={openProject}
+      />
       <ProjectDetailModal
         project={activeProject}
         projects={projects}
