@@ -1,0 +1,45 @@
+@theme {
+  /* 팔레트는 이 다섯 가지뿐입니다. 색은 썸네일 이미지에만 존재합니다. */
+  --color-*: initial;
+  --color-paper: #ffffff;
+  --color-ink: #000000;
+  --color-stone: #e1e2dc;
+  --color-muted: #595959;
+  --color-rule: rgba(0, 0, 0, 0.14);
+
+  --font-*: initial;
+  --font-sans: 'Pretendard Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-display: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+
+  --radius-*: initial;
+}
+
+:root {
+  --rail-width: 0px;
+  --strip-height: 8px;
+  --header-height: 52px;
+  --page-margin: 16px;
+  --gutter: 10px;
+  --line: 20px;
+  --bar-height: 18px;
+  --columns: 1;
+  --section-gap: clamp(88px, 10vw, 160px);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --columns: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --rail-width: 76px;
+    --strip-height: 0px;
+    --page-margin: 20px;
+    --columns: 4;
+  }
+}

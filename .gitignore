@@ -1,0 +1,9 @@
+# Local agent orchestration files
+.tmp_claude_task.md
+.agents/
+AGENTS.md
+
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
